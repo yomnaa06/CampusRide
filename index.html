@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusRide — Recherche &amp; Réservation de trajets</title>
+  <link rel="stylesheet" href="css/search.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand" aria-label="CampusRide Accueil">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14v-5l-2.2-4.4A2 2 0 0 0 15 6.5H9a2 2 0 0 0-1.8 1.1L5 12v5Z"/>
+            <circle cx="7.5" cy="17" r="1.5"/>
+            <circle cx="16.5" cy="17" r="1.5"/>
+          </svg>
+        </span>
+        <div>
+          <h1>CampusRide</h1>
+          <p class="subtitle">Covoiturage étudiant intelligent</p>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="Navigation des modules">
+        <a href="index.html" class="nav-pill active" aria-current="page">Rechercher un trajet</a>
+        <a href="propose.html" class="nav-pill">Proposer un trajet</a>
+      </nav>
+
+      <div class="user-badge" aria-label="Utilisateur connecté en mode démonstration">
+        <span class="avatar-circle avatar-sm" aria-hidden="true">S2</span>
+        <span><strong id="current-user-name">Student 2</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Zone de notification globale -->
+    <div id="global-feedback" class="feedback-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- Section A & B : Recherche + Filtres dans une carte épurée -->
+    <section id="search-section" class="card search-card" aria-labelledby="search-title">
+      <div class="section-header">
+        <div>
+          <h2 id="search-title">Trouver votre trajet</h2>
+          <p class="section-subtitle">Recherchez entre campus, villes, stages et événements étudiants</p>
+        </div>
+      </div>
+
+      <form id="search-form" class="search-form" novalidate>
+        <div class="route-inputs-layout">
+          <div class="route-timeline-inputs">
+            <div class="timeline-track" aria-hidden="true">
+              <span class="pin-dot pin-start"></span>
+              <span class="timeline-dash"></span>
+              <span class="pin-dot pin-end"></span>
+            </div>
+
+            <div class="route-fields-stack">
+              <div class="form-group">
+                <label for="search-departure">Départ</label>
+                <input
+                  type="text"
+                  id="search-departure"
+                  name="departure"
+                  list="locations-datalist"
+                  placeholder="Ex : Tunis, Campus El Manar..."
+                  autocomplete="off"
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="search-destination">Destination</label>
+                <input
+                  type="text"
+                  id="search-destination"
+                  name="destination"
+                  list="locations-datalist"
+                  placeholder="Ex : Sousse, Bizerte, Sfax..."
+                  autocomplete="off"
+                >
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="swap-locations-btn"
+              class="btn-icon swap-btn"
+              title="Inverser départ et destination"
+              aria-label="Inverser le départ et la destination"
+            >
+              &#8645;
+            </button>
+          </div>
+
+          <div class="search-side-controls">
+            <div class="form-group">
+              <label for="search-date">Date du trajet</label>
+              <input type="date" id="search-date" name="date">
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="search-btn" class="btn btn-primary">Rechercher</button>
+              <button type="button" id="reset-search-btn" class="btn btn-secondary">Tout afficher</button>
+            </div>
+          </div>
+        </div>
+
+        <datalist id="locations-datalist"></datalist>
+      </form>
+
+      <!-- Section B : Filtres dynamiques -->
+      <div class="filters-panel" aria-labelledby="filters-title">
+        <div class="filters-header">
+          <div class="filters-title-group">
+            <h3 id="filters-title">Affiner les résultats</h3>
+            <span id="active-filters-badge" class="pastel-chip chip-lavender" hidden>0 filtre actif</span>
+          </div>
+          <button type="button" id="reset-filters-btn" class="btn btn-link">Réinitialiser les filtres</button>
+        </div>
+
+        <div class="filters-grid">
+          <div class="form-group">
+            <label for="filter-min-seats">Places minimum</label>
+            <input
+              type="number"
+              id="filter-min-seats"
+              name="minSeats"
+              min="1"
+              step="1"
+              placeholder="Ex : 2"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="filter-max-contribution">Contribution max (DT)</label>
+            <input
+              type="number"
+              id="filter-max-contribution"
+              name="maxContribution"
+              min="0"
+              step="0.5"
+              placeholder="Ex : 15"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="filter-date">Filtrer par date</label>
+            <input type="date" id="filter-date" name="filterDate">
+          </div>
+
+          <div class="form-group">
+            <label for="sort-rides">Trier par</label>
+            <select id="sort-rides" name="sortRides">
+              <option value="date-asc">Date la plus proche</option>
+              <option value="price-asc">Contribution croissante</option>
+              <option value="seats-desc">Plus de places disponibles</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section C : Résultats de recherche -->
+    <section id="results-section" class="card" aria-labelledby="results-title">
+      <div class="section-header">
+        <div>
+          <h2 id="results-title">Trajets disponibles</h2>
+          <p class="section-subtitle">Sélectionnez un trajet pour consulter l'itinéraire et réserver une place</p>
+        </div>
+        <span id="results-count" class="count-badge">0 trajet</span>
+      </div>
+
+      <div id="search-results" class="rides-grid" aria-live="polite">
+        <!-- Cartes de trajets générées dynamiquement -->
+      </div>
+    </section>
+
+    <!-- Section E : Mes réservations -->
+    <section id="reservations-section" class="card" aria-labelledby="reservations-title">
+      <div class="section-header">
+        <div>
+          <h2 id="reservations-title">Mes réservations</h2>
+          <p class="section-subtitle">Retrouvez vos places réservées et annulez à tout moment</p>
+        </div>
+        <span id="reservations-count" class="count-badge">0 réservation</span>
+      </div>
+
+      <div id="reservations-feedback" class="feedback-banner" role="status" aria-live="polite" hidden></div>
+
+      <div id="my-reservations-list" class="reservations-list" aria-live="polite">
+        <!-- Réservations générées dynamiquement -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Section D : Modale des détails d'un trajet (inspirée du écran "Booked Details") -->
+  <div
+    id="ride-details-modal"
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-ride-title"
+    hidden
+  >
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-ride-title">Détails du trajet</h2>
+          <p id="modal-ride-subtitle" class="modal-subtitle">Vérifiez les informations avant de réserver</p>
+        </div>
+        <button
+          type="button"
+          id="close-modal-btn"
+          class="modal-close"
+          aria-label="Fermer la fenêtre des détails"
+        >&times;</button>
+      </div>
+
+      <div id="modal-feedback" class="feedback-banner" role="status" aria-live="polite" hidden></div>
+
+      <div id="modal-ride-body" class="modal-body">
+        <!-- Contenu injecté dynamiquement -->
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="modal-close-footer-btn" class="btn btn-secondary">Fermer</button>
+        <button type="button" id="reserve-ride-btn" class="btn btn-primary">Réserver une place</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale de confirmation d'annulation -->
+  <div
+    id="cancel-confirm-modal"
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cancel-modal-title"
+    hidden
+  >
+    <div class="modal-content modal-content-sm">
+      <div class="modal-header">
+        <h2 id="cancel-modal-title">Confirmer l'annulation</h2>
+        <button
+          type="button"
+          id="close-cancel-modal-btn"
+          class="modal-close"
+          aria-label="Fermer la confirmation"
+        >&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p id="cancel-modal-message" class="confirm-text">
+          Voulez-vous vraiment annuler cette réservation ?
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="keep-booking-btn" class="btn btn-secondary">Conserver</button>
+        <button type="button" id="confirm-cancel-btn" class="btn btn-danger">Oui, annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>CampusRide — Mini-projet universitaire (HTML5, CSS3, Vanilla JS &amp; LocalStorage)</p>
+
+      <details class="demo-tools">
+        <summary>Outils de test LocalStorage (Mode démonstration)</summary>
+        <p class="demo-note">
+          Les trajets sont partagés avec le module « Proposition de trajets » via la clé
+          <code>campusRides</code>, et les réservations via <code>campusBookings</code>.
+        </p>
+        <div class="demo-actions">
+          <button type="button" id="load-demo-rides-btn" class="btn btn-secondary btn-sm">
+            Charger des trajets d'exemple
+          </button>
+          <button type="button" id="clear-demo-data-btn" class="btn btn-danger-soft btn-sm">
+            Réinitialiser LocalStorage
+          </button>
+        </div>
+      </details>
+    </div>
+  </footer>
+
+  <!-- Scripts chargés dans l'ordre des dépendances -->
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/bookings.js"></script>
+  <script defer src="js/search.js"></script>
+</body>
+</html>
