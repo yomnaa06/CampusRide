@@ -15,6 +15,16 @@
   const Utils = global.CampusRideUtils;
 
   /**
+   * Indique si la date et l'heure (locales) d'un trajet sont dépassées.
+   * @param {Object} ride
+   * @returns {boolean}
+   */
+  function isPastRide(ride) {
+    const departureAt = new Date(`${ride.date}T${ride.time || "23:59"}`);
+    return !Number.isNaN(departureAt.getTime()) && departureAt.getTime() < Date.now();
+  }
+
+  /**
    * Réserve une place sur un trajet pour l'utilisateur démo courant.
    * @param {string} rideId
    * @returns {{ success: boolean, message: string, booking?: Object, ride?: Object }}
@@ -26,6 +36,20 @@
       return {
         success: false,
         message: "Impossible de réserver : ce trajet n'existe plus ou a été supprimé."
+      };
+    }
+
+    if (ride.driver === Storage.DEMO_USER) {
+      return {
+        success: false,
+        message: "Vous ne pouvez pas réserver votre propre trajet."
+      };
+    }
+
+    if (isPastRide(ride)) {
+      return {
+        success: false,
+        message: "Ce trajet est déjà passé."
       };
     }
 
@@ -245,7 +269,7 @@
           class="btn btn-danger-soft btn-sm btn-cancel-booking"
           data-booking-id="${safeBookingId}"
         >
-          Annuler
+          Annuler la réservation
         </button>
       </article>
     `;
@@ -291,6 +315,7 @@
   }
 
   global.CampusRideBookings = {
+    isPastRide,
     reserveRide,
     cancelBooking,
     getCancellationPromptText,
