@@ -65,9 +65,7 @@
       cancelModalMessage: document.getElementById("cancel-modal-message"),
       closeCancelModalBtn: document.getElementById("close-cancel-modal-btn"),
       keepBookingBtn: document.getElementById("keep-booking-btn"),
-      confirmCancelBtn: document.getElementById("confirm-cancel-btn"),
-      loadDemoRidesBtn: document.getElementById("load-demo-rides-btn"),
-      clearDemoDataBtn: document.getElementById("clear-demo-data-btn")
+      confirmCancelBtn: document.getElementById("confirm-cancel-btn")
     };
   }
 
@@ -139,6 +137,11 @@
 
       // Règle métier : afficher uniquement les trajets avec au moins 1 place
       if (!Number.isFinite(seats) || seats < 1) {
+        return false;
+      }
+
+      // Les trajets passés ne sont plus proposés
+      if (Bookings.isPastRide(ride)) {
         return false;
       }
 
@@ -311,11 +314,6 @@
         <div class="empty-state">
           <p><strong>Aucun trajet n'est encore enregistré dans <code>campusRides</code>.</strong></p>
           <p>Les trajets publiés depuis le module « Proposition de trajets » apparaissent ici automatiquement.</p>
-          <div class="empty-state-actions">
-            <button type="button" class="btn btn-primary btn-sm btn-load-demo-inline">
-              Charger des trajets d'exemple
-            </button>
-          </div>
         </div>
       `;
       return;
@@ -518,7 +516,13 @@
       </dl>
     `;
 
-    if (alreadyBooked) {
+    if (ride.driver === Storage.DEMO_USER) {
+      els.reserveRideBtn.disabled = true;
+      els.reserveRideBtn.textContent = "Votre trajet";
+    } else if (Bookings.isPastRide(ride)) {
+      els.reserveRideBtn.disabled = true;
+      els.reserveRideBtn.textContent = "Trajet passé";
+    } else if (alreadyBooked) {
       els.reserveRideBtn.disabled = true;
       els.reserveRideBtn.textContent = "Déjà réservé";
     } else if (!Number.isFinite(seats) || seats < 1) {
@@ -611,100 +615,6 @@
   }
 
   /**
-   * Charge des trajets de démonstration réalistes dans campusRides.
-   * @param {ReturnType<typeof getElements>} els
-   */
-  function loadDemoRides(els) {
-    const existingRides = Storage.getRides();
-    const demoRides = [
-      {
-        id: "ride_demo_tunis_sousse",
-        departure: "Tunis (Campus El Manar)",
-        destination: "Sousse (Pôle Universitaire)",
-        departureCoordinates: { latitude: 36.8358, longitude: 10.1466 },
-        destinationCoordinates: { latitude: 35.8256, longitude: 10.6369 },
-        date: "2026-12-25",
-        time: "08:00",
-        driver: "Student 1",
-        seats: 3,
-        contribution: 10,
-        distance: 145,
-        duration: 110,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: "ride_demo_ariana_bizerte",
-        departure: "Ariana (Technopole El Ghazala)",
-        destination: "Bizerte (ISET)",
-        departureCoordinates: { latitude: 36.8951, longitude: 10.1887 },
-        destinationCoordinates: { latitude: 37.2746, longitude: 9.8739 },
-        date: "2026-12-26",
-        time: "09:30",
-        driver: "Yasmine Ben Ali",
-        seats: 2,
-        contribution: 7,
-        distance: 65,
-        duration: 55,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: "ride_demo_sfax_monastir",
-        departure: "Sfax (Centre)",
-        destination: "Monastir (Faculté des Sciences)",
-        departureCoordinates: { latitude: 34.7406, longitude: 10.7603 },
-        destinationCoordinates: { latitude: 35.7643, longitude: 10.8113 },
-        date: "2026-12-27",
-        time: "14:00",
-        driver: "Mehdi Trabelsi",
-        seats: 1,
-        contribution: 12,
-        distance: 132,
-        duration: 105,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: "ride_demo_tunis_nabeul",
-        departure: "Tunis (INSAT)",
-        destination: "Nabeul (Campus Universitaire)",
-        departureCoordinates: { latitude: 36.8431, longitude: 10.1965 },
-        destinationCoordinates: { latitude: 36.4561, longitude: 10.7376 },
-        date: "2026-12-25",
-        time: "17:15",
-        driver: "Sami Gharbi",
-        seats: 4,
-        contribution: 6,
-        distance: 75,
-        duration: 65,
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    const existingIds = new Set(existingRides.map((ride) => ride.id));
-    const ridesToAdd = demoRides.filter((ride) => !existingIds.has(ride.id));
-
-    if (ridesToAdd.length === 0) {
-      Utils.showFeedback(
-        els.globalFeedback,
-        "Les trajets d'exemple sont déjà présents dans LocalStorage.",
-        "warning"
-      );
-      return;
-    }
-
-    const saveResult = Storage.saveRides([...existingRides, ...ridesToAdd]);
-    if (saveResult.success) {
-      Utils.showFeedback(
-        els.globalFeedback,
-        `${ridesToAdd.length} trajet(s) d'exemple chargés dans "campusRides".`,
-        "success"
-      );
-      refreshAllViews(els);
-    } else {
-      Utils.showFeedback(els.globalFeedback, saveResult.error, "error");
-    }
-  }
-
-  /**
    * Initialise les écouteurs d'événements et l'affichage initial.
    */
   function init() {
@@ -758,13 +668,8 @@
       renderSearchResults(els);
     });
 
-    // Délégation d'événement sur les résultats ("Voir les détails" & bouton démo inline)
+    // Délégation d'événement sur les résultats ("Voir les détails")
     els.searchResults.addEventListener("click", (event) => {
-      const demoBtn = event.target.closest(".btn-load-demo-inline");
-      if (demoBtn) {
-        loadDemoRides(els);
-        return;
-      }
       const detailsBtn = event.target.closest(".btn-view-details");
       if (!detailsBtn) {
         return;
@@ -852,24 +757,6 @@
         openCancelConfirmModal(els, bookingId);
       }
     });
-
-    // Outils optionnels de test dans le footer
-    if (els.loadDemoRidesBtn) {
-      els.loadDemoRidesBtn.addEventListener("click", () => loadDemoRides(els));
-    }
-    if (els.clearDemoDataBtn) {
-      els.clearDemoDataBtn.addEventListener("click", () => {
-        Storage.saveRides([]);
-        Storage.saveBookings([]);
-        Utils.showFeedback(
-          els.globalFeedback,
-          "LocalStorage réinitialisé (campusRides et campusBookings vidés).",
-          "warning"
-        );
-        Utils.hideFeedback(els.reservationsFeedback);
-        refreshAllViews(els);
-      });
-    }
 
     // Synchronisation automatique si le module Proposition modifie LocalStorage dans un autre onglet
     global.addEventListener("storage", (event) => {

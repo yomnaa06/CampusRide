@@ -94,5 +94,5 @@ CampusRide/
 
 ## Lancer et tester en local
 
-1. Ouvrir `index.html` dans un navigateur moderne (ou lancer un serveur statique comme `python -m http.server` / Live Server).
-2. Cliquer sur **« Charger des trajets d'exemple »** pour tester immédiatement la recherche, les filtres, la modale avec carte SVG, la réservation, la persistance après rafraîchissement (`F5`) et l'annulation.
+ Ouvrir `index.html` dans un navigateur moderne (ou lancer un serveur statique comme `python -m http.server` / Live Server).
+

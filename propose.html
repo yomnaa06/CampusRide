@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CampusRide — Proposition de trajets (Espace intégration)</title>
+  <title>CampusRide — Proposition de trajets</title>
   <link rel="stylesheet" href="css/search.css">
 </head>
 <body>
@@ -27,47 +27,74 @@
         <a href="index.html" class="nav-pill">Rechercher un trajet</a>
         <a href="propose.html" class="nav-pill active" aria-current="page">Proposer un trajet</a>
       </nav>
-
-      <div class="user-badge" aria-label="Conducteur en mode démonstration">
-        <span class="avatar-circle avatar-sm" aria-hidden="true">S1</span>
-        <span><strong>Student 1</strong></span>
-      </div>
     </div>
   </header>
 
   <main class="container">
-    <section class="card">
+    <section class="card" aria-labelledby="form-title">
       <div class="section-header">
         <div>
-          <h2>Module : Proposition de trajets</h2>
-          <p class="section-subtitle">
-            Page d'accueil prête pour l'intégration du module développé par votre coéquipière
-          </p>
+          <h2 id="form-title">Proposer un trajet</h2>
+          <p class="section-subtitle">Calculez l'itinéraire, puis publiez votre trajet</p>
         </div>
-        <span class="pastel-chip chip-lavender">À intégrer</span>
       </div>
 
-      <div class="integration-box">
-        <p>
-          Le fichier partagé <a href="js/storage.js"><code>js/storage.js</code></a> est déjà chargé sur cette page.
-          Tout trajet enregistré sous la clé <code>campusRides</code> apparaîtra automatiquement dans
-          <a href="index.html"><strong>Rechercher un trajet</strong></a>.
-        </p>
+      <div id="form-feedback" class="feedback-banner" role="status" aria-live="polite" hidden></div>
 
-        <h3>Checklist rapide d'intégration</h3>
-        <ul class="integration-list">
-          <li>Créer le formulaire dans cette page (<code>propose.html</code>) avec Nominatim et OSRM (<code>js/api.js</code>, <code>js/proposal.js</code>).</li>
-          <li>Toujours relire <code>CampusRideStorage.getRides()</code> avant d'ajouter ou supprimer un trajet afin de ne jamais écraser les places mises à jour par les réservations.</li>
-          <li>Lors de la suppression d'un trajet, appeler <code>CampusRideStorage.removeBookingsByRideId(rideId)</code> pour nettoyer les réservations associées si souhaité.</li>
-        </ul>
+      <form id="proposal-form" novalidate>
+        <div class="proposal-grid">
+          <div class="form-group">
+            <label for="departure">Ville de départ</label>
+            <input type="text" id="departure" name="departure" placeholder="Ex : Sousse" required>
+          </div>
+          <div class="form-group">
+            <label for="destination">Ville de destination</label>
+            <input type="text" id="destination" name="destination" placeholder="Ex : Tunis" required>
+          </div>
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input type="date" id="date" name="date" required>
+          </div>
+          <div class="form-group">
+            <label for="time">Heure</label>
+            <input type="time" id="time" name="time" required>
+          </div>
+          <div class="form-group">
+            <label for="seats">Places disponibles</label>
+            <input type="number" id="seats" name="seats" min="1" max="8" step="1" required>
+          </div>
+          <div class="form-group">
+            <label for="contribution">Contribution par passager (DT)</label>
+            <input type="number" id="contribution" name="contribution" min="0" max="100" step="0.5" required>
+          </div>
+        </div>
+
+        <p id="route-result" class="route-result" aria-live="polite" hidden></p>
 
         <div class="form-actions">
-          <a href="index.html" class="btn btn-primary">Retour à la recherche de trajets</a>
+          <button type="button" id="route-btn" class="btn btn-secondary">Calculer l'itinéraire</button>
+          <button type="submit" class="btn btn-primary">Publier le trajet</button>
         </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="mine-title">
+      <div class="section-header">
+        <h2 id="mine-title">Mes trajets proposés</h2>
+        <span id="my-rides-count" class="count-badge">0 trajet</span>
       </div>
+      <div id="my-rides" class="reservations-list"></div>
     </section>
   </main>
 
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>CampusRide — Mini-projet universitaire. Données cartographiques © contributeurs OpenStreetMap (Nominatim, OSRM).</p>
+    </div>
+  </footer>
+
   <script defer src="js/storage.js"></script>
+  <script defer src="js/api.js"></script>
+  <script defer src="js/proposal.js"></script>
 </body>
 </html>
