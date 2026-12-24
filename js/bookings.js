@@ -245,7 +245,7 @@
           class="btn btn-danger-soft btn-sm btn-cancel-booking"
           data-booking-id="${safeBookingId}"
         >
-          Annuler
+          Annuler la réservation
         </button>
       </article>
     `;
